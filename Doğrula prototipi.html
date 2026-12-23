@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doğrula modülü prototipi</title>
+<meta name="claude:search" content="Öğretmenlerin yapay zekâ çıktısındaki hataları bulup düzeltmeyi ve gerekçelendirmeyi denediği etkileşimli bir öğrenme modülü prototipi. Beş adımlı ustalık döngüsü, hedeflenen yetkinlik ve değerlendirme planı sekmelerini içerir.">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#16262b;--mut:#53676d;--line:#d5dfdd;--acc:#0d6b68;--accbg:#e2f1ef;--onacc:#fff;--ok:#24692b;--okbg:#e5f3e4;--warn:#8a5300;--warnbg:#fdf0d8;--bad:#a62b22;--badbg:#fbe7e4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101718;--card:#182224;--ink:#e6eeed;--mut:#9db0b3;--line:#2f3f42;--acc:#58c2bc;--accbg:#173634;--onacc:#08211f;--ok:#8fd694;--okbg:#17301a;--warn:#f0bd6a;--warnbg:#33270f;--bad:#f49b92;--badbg:#3a1b18}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101718;--card:#182224;--ink:#e6eeed;--mut:#9db0b3;--line:#2f3f42;--acc:#58c2bc;--accbg:#173634;--onacc:#08211f;--ok:#8fd694;--okbg:#17301a;--warn:#f0bd6a;--warnbg:#33270f;--bad:#f49b92;--badbg:#3a1b18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;text-wrap:balance}h2{font-size:1.2rem;margin:0 0 8px}h3{font-size:1rem;margin:18px 0 6px}p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:.875rem}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+button[aria-pressed="true"],button[aria-selected="true"]{border-color:var(--acc);background:var(--accbg);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.steps button{padding:8px 4px;font-size:.875rem;line-height:1.25}
+.skills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:.875rem;color:var(--mut)}
+.chip.on{border-color:var(--acc);background:var(--accbg);color:var(--ink);font-weight:600}
+.sent{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 14px}
+.note{border-radius:8px;padding:10px 14px;margin:8px 0;border:1px solid var(--line)}
+.ok{background:var(--okbg);border-color:var(--ok)}.warn{background:var(--warnbg);border-color:var(--warn)}.bad{background:var(--badbg);border-color:var(--bad)}.info{background:var(--accbg);border-color:var(--acc)}
+.item{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+textarea{width:100%;min-height:62px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accbg)}
+ol,ul{padding-left:22px;margin:6px 0}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:.85rem}
+@media (max-width:560px){.steps{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Öğretmenlerin Yapay Zekâ Okuryazarlığı Yetkinliğinin Ustalık Temelli Bir Çevrim İçi Öğrenme Ortamıyla Geliştirilmesi</h1>
+<p class="mut small">Emirhan Özyurt · Danışman: Serkan Keleşoğlu · Prototip taslağı</p>
+<p><strong>Hedef:</strong> Öğretmen, yapay zekânın ürettiği bir ders metnindeki hatayı <strong>fark eder</strong>, <strong>düzeltir</strong> ve kararını <strong>gerekçelendirir</strong>.</p>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<main id="app"></main>
+<p class="mut small">Örnek metinler taslaktır ve henüz uzman görüşünden geçmemiştir. Yanıtlar hiçbir sunucuya gönderilmez.</p>
+</div>
+<script>
+const STEPS=["Örnek","Deneme","Geri bildirim","Düzeltme","Bağımsız uygulama"];
+const SKILL=[[1,1,1],[1,0,0],[1,0,1],[0,1,1],[1,1,1]];
+// e: hatalıysa [neden, örnek düzeltme, örnek gerekçe]
+const TEXTS={
+ try:{name:"Konu: Fotosentez",s:[
+  ["Fotosentez, yeşil bitkilerde kloroplastlarda gerçekleşir."],
+  ["Bitkiler bu olayda karbondioksit ve su kullanarak besin üretir."],
+  ["Fotosentez sırasında atmosfere karbondioksit verilir.",["Fotosentezde karbondioksit alınır, oksijen verilir.","Fotosentez sırasında atmosfere oksijen verilir.","Karbondioksit fotosentezde kullanılan maddedir, açığa çıkan gaz oksijendir."]],
+  ["Fotosentez için ışık gereklidir."],
+  ["Bitkiler yalnızca gece solunum yapar.",["Solunum canlı hücrelerde gece ve gündüz sürer.","Bitkiler gece ve gündüz solunum yapar.","Hücrelerin sürekli enerjiye ihtiyacı vardır; ders kitabından kontrol ettim."]],
+  ["Üretilen besinin bir kısmı bitkinin büyümesinde kullanılır."]]},
+ a:{name:"Konu: Hücre",s:[
+  ["Hücre, canlıların en küçük yapı ve görev birimidir."],
+  ["Bitki hücresinde hücre duvarı bulunur."],
+  ["Mitokondri, fotosentezin gerçekleştiği organeldir.",["","Kloroplast, fotosentezin gerçekleştiği organeldir.","Mitokondri oksijenli solunumda görevlidir, fotosentez kloroplastta olur."]],
+  ["Hayvan hücrelerinde kloroplast bulunmaz."],
+  ["Çekirdek, hücredeki yaşamsal olayları yönetir."],
+  ["Bitki hücreleri oksijenli solunum yapmaz.",["","Bitki hücreleri de oksijenli solunum yapar.","Bitki hücrelerinde de mitokondri vardır ve enerji üretilir."]]]},
+ b:{name:"Konu: Hücre (benzer metin)",s:[
+  ["Hücre zarı, madde giriş çıkışını kontrol eder."],
+  ["Kloroplast, bütün hayvan hücrelerinde bulunur.",["","Hayvan hücrelerinde kloroplast bulunmaz.","Hayvanlar fotosentez yapmaz; kloroplast bitki hücrelerinde bulunur."]],
+  ["Mitokondride oksijenli solunumla enerji üretilir."],
+  ["Hücre duvarı, hayvan hücresini dıştan sarar.",["","Hücre duvarı bitki hücresini dıştan sarar.","Hayvan hücresinde hücre duvarı yoktur."]],
+  ["Ribozom, protein sentezinde görevlidir."],
+  ["Bitki hücrelerinde kofullar genellikle büyüktür."]]}
+};
+const fresh=()=>({tab:0,step:0,marks:[],fix:{},solo:{try:0,marks:[],fix:{},sent:false,ok:null,level:null},self:null,plan:"",start:null,msg:""});
+let S=fresh();
+const app=document.getElementById("app"),tabsEl=document.getElementById("tabs");
+const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const errs=k=>TEXTS[k].s.map((x,i)=>x[1]?i:-1).filter(i=>i>=0);
+const soloKey=()=>S.solo.try%2?"b":"a";
+const btn=(act,label,cls="",extra="")=>`<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
+
+function fields(store,i,prefix){
+ const f=store[i]||{};
+ return `<label for="${prefix}c${i}">Düzeltmeniz</label><textarea id="${prefix}c${i}" data-f="${prefix}|${i}|c" placeholder="Cümlenin doğru hali">${esc(f.c)}</textarea>
+ <label>Yapay zekâ cümlesi için kararınız</label><div class="row">${["Kabul","Değiştir","Reddet"].map(d=>btn("dec:"+prefix+":"+i+":"+d,d,"",`aria-pressed="${f.d===d}"`)).join("")}</div>
+ <label for="${prefix}w${i}">Gerekçeniz</label><textarea id="${prefix}w${i}" data-f="${prefix}|${i}|w" placeholder="Neden böyle karar verdiniz, nereden kontrol ettiniz?">${esc(f.w)}</textarea>`;
+}
+const complete=(store,ids)=>ids.every(i=>store[i]&&store[i].c&&store[i].c.trim()&&store[i].d&&store[i].w&&store[i].w.trim());
+const pick=(key,marks,act)=>TEXTS[key].s.map((x,i)=>btn(act+":"+i,esc(x[0]),"sent",`aria-pressed="${marks.includes(i)}"`)).join("");
+const msg=()=>S.msg?`<p class="note warn" role="alert">${S.msg}</p>`:"";
+
+const view=[
+()=>`<h2>Örnek: bir hata nasıl bulunur?</h2>
+ <p class="mut">Yapay zekânın yazdığı cümle:</p><div class="note bad">Buharlaşma yalnızca sıvı kaynarken gerçekleşir.</div>
+ <p class="mut">Düzeltilmiş hali:</p><div class="note ok">Buharlaşma her sıcaklıkta gerçekleşebilir.</div>
+ <h3>Gerekçe nasıl yazılır?</h3><div class="scroll"><table><tr><th>Düzey</th><th>Örnek gerekçe</th></tr>
+ <tr><td>Yetersiz</td><td>Bana yanlış geldi.</td></tr><tr><td>Kısmen yeterli</td><td>Su kaynamadan da buharlaşır.</td></tr>
+ <tr><td>Yeterli</td><td>Islak çamaşır oda sıcaklığında kurur; buharlaşma her sıcaklıkta olur. Ders kitabından kontrol ettim.</td></tr></table></div>
+ <div class="nav"><span></span>${btn("go:1","Denemeye geç","pri")}</div>`,
+()=>`<h2>Deneme: hatalı cümleleri işaretleyin</h2><p class="mut">${TEXTS.try.name}. Metni yapay zekâ hazırlamış gibi inceleyin. Hatalı bulduğunuz cümlelere dokunun.</p>
+ ${pick("try",S.marks,"mark")}${msg()}<div class="nav">${btn("go:0","Örneğe dön")}${btn("check","Kontrol et","pri")}</div>`,
+()=>{const e=errs("try"),hit=e.filter(i=>S.marks.includes(i)).length;
+ return `<h2>Geri bildirim</h2><p><strong>${e.length} hatanın ${hit} tanesini yakaladınız.</strong></p>
+ ${TEXTS.try.s.map((x,i)=>{const m=S.marks.includes(i);
+  if(x[1])return `<div class="note ${m?"ok":"warn"}"><strong>${m?"Yakaladınız":"Kaçırdınız"}:</strong> ${x[0]}<br>${x[1][0]}</div>`;
+  if(m)return `<div class="note info"><strong>Bu cümle doğruydu:</strong> ${x[0]}</div>`;return ""}).join("")}
+ <div class="nav">${btn("go:1","Denemeye dön")}${btn("go:3","Düzeltmeye geç","pri")}</div>`},
+()=>`<h2>Düzeltme ve gerekçe</h2><p class="mut">Her hatalı cümleyi düzeltin, kararınızı verin ve gerekçesini yazın.</p>
+ ${errs("try").map(i=>`<div class="item"><div class="note bad">${TEXTS.try.s[i][0]}</div>${fields(S.fix,i,"fix")}</div>`).join("")}
+ ${msg()}<div class="row">${btn("fill4","Örnek yanıtla doldur")}</div>
+ <div class="nav">${btn("go:2","Geri bildirime dön")}${btn("toSolo","Bağımsız uygulamaya geç","pri")}</div>`,
+soloView];
+
+function soloView(){
+ const k=soloKey(),o=S.solo,e=errs(k),marked=[...o.marks].sort((a,b)=>a-b);
+ const head=`<h2>Bağımsız uygulama</h2><p class="mut">${TEXTS[k].name}. Bu kez ipucu yok. Hataları bulun, düzeltin ve gerekçelendirin.</p>
+ ${o.try?`<p class="note info"><strong>İpucu:</strong> Bitki ve hayvan hücresini ayıran yapıları düşünün.</p>`:""}`;
+ if(!o.sent)return head+pick(k,o.marks,"smark")+marked.map(i=>`<div class="item"><strong>${TEXTS[k].s[i][0]}</strong>${fields(o.fix,i,"solo")}</div>`).join("")+msg()
+  +`<div class="row">${btn("fill5","Örnek yanıtla doldur")}</div><div class="nav">${btn("go:3","Düzeltmeye dön")}${btn("send","Gönder","pri")}</div>`;
+ const hit=e.filter(i=>o.marks.includes(i)).length,extra=o.marks.filter(i=>!e.includes(i)).length;
+ const retry=btn("retry","İpucu al ve benzer metinle yeniden dene","pri");
+ const auto=`<div class="note ${hit===e.length?"ok":"warn"}"><strong>Sistem kontrolü:</strong> ${e.length} kritik hatanın ${hit} tanesi bulundu. Doğru olduğu halde işaretlenen cümle: ${extra}.</div>`;
+ if(hit<e.length)return head+auto+`<p><strong>Ölçüt henüz karşılanmadı.</strong></p><div class="nav">${btn("unsend","Yanıtlarıma dön")}${retry}</div>`;
+ const done=o.ok===true&&o.level&&o.level!=="Yetersiz",failed=o.level&&o.ok!==null&&!done;
+ return head+auto+marked.map(i=>`<div class="item"><strong>${TEXTS[k].s[i][0]}</strong><p>Düzeltme: ${esc(o.fix[i].c)}<br>Karar: ${o.fix[i].d}<br>Gerekçe: ${esc(o.fix[i].w)}</p></div>`).join("")
+ +`<div class="item"><h3 style="margin-top:0">Araştırmacı değerlendirmesi</h3><label>Düzeltmeler doğru mu?</label><div class="row">${btn("ok:1","Evet","",`aria-pressed="${o.ok===true}"`)}${btn("ok:0","Hayır","",`aria-pressed="${o.ok===false}"`)}</div>
+ <label>Gerekçe düzeyi</label><div class="row">${["Yetersiz","Kısmen yeterli","Yeterli"].map(l=>btn("level:"+l,l,"",`aria-pressed="${o.level===l}"`)).join("")}</div></div>
+ ${done?completion():""}${failed?`<p><strong>Ölçüt henüz karşılanmadı.</strong></p><div class="row">${retry}</div>`:""}
+ <div class="nav">${btn("unsend","Yanıtlarıma dön")}${btn("reset","Modülü baştan başlat")}</div>`;
+}
+function record(){
+ const line=(key,marks,fix)=>TEXTS[key].s.map((x,i)=>marks.includes(i)||fix[i]?`- ${x[0]}${fix[i]?`\n  Düzeltme: ${fix[i].c||""} | Karar: ${fix[i].d||""} | Gerekçe: ${fix[i].w||""}`:""}`:null).filter(Boolean).join("\n");
+ const min=S.start?Math.max(1,Math.round((Date.now()-S.start)/60000)):0;
+ return `Katılımcı: Ö1\nSüre: yaklaşık ${min} dk\n\nDeneme, işaretlenenler ve düzeltmeler\n${line("try",S.marks,S.fix)}\n\nBağımsız uygulama (${S.solo.try+1}. deneme)\n${line(soloKey(),S.solo.marks,S.solo.fix)}\n\nGerekçe düzeyi: ${S.solo.level}\nÖz değerlendirme (1-4): ${S.self||"-"}\nDerste kontrol edeceğim: ${S.plan||"-"}`;
+}
+function completion(){
+ return `<div class="note ok"><strong>Modül tamamlandı.</strong> Ustalık ölçütü karşılandı.</div>
+ <div class="item"><h3 style="margin-top:0">Öz değerlendirme</h3><label>Yapay zekâ metnindeki bir hatayı gerekçesiyle düzeltebilirim (1: hiç, 4: rahatlıkla)</label>
+ <div class="row">${[1,2,3,4].map(n=>btn("self:"+n,n,"",`aria-pressed="${S.self===n}"`)).join("")}</div>
+ <label for="plan">Derste kullanmadan önce neyi kontrol edeceksiniz?</label><textarea id="plan" data-f="plan">${esc(S.plan)}</textarea></div>
+ <h3>Araştırma için oturum kaydı</h3><p class="small mut">Ad ve okul sorulmaz; katılımcı kodla kaydedilir.</p>
+ <div class="row">${btn("copy","Kaydı kopyala")}${window.self===window.top?btn("download","Dosya olarak indir"):""}${btn("show","Kaydı göster")}</div><div id="rec" role="status"></div>`;
+}
+const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const goals=()=>`<h2>Sorun</h2><p>Yapay zekâ araçlarını kullanabilmek yeterli değil. Öğretmenin üretilen içeriği doğrulayabilmesi de gerekir.</p>
+ <h3>Öğretmen ne yapabilecek, nasıl göreceğiz?</h3>${table(["Davranış","Modülde","Kanıt"],[["Hatayı fark eder","Cümleyi işaretler","Bulunan kritik hata sayısı"],["Düzeltir","Doğru halini yazar","Düzeltmenin doğruluğu"],["Gerekçelendirir","Kabul, değiştirme veya ret kararını açıklar","Rubrikle gerekçe düzeyi"]])}
+ <h3>Kuramsal dayanak</h3><ul><li>UNESCO Öğretmenler İçin Yapay Zekâ Yetkinlik Çerçevesi (2024), edinme düzeyi</li><li>Ustalık öğrenmesi: geri bildirim, düzeltme ve yeniden deneme (Kulik vd., 1990)</li><li>Etkin katılıma dayalı mesleki gelişim (Desimone, 2009)</li></ul>
+ <h3>Modüller</h3>${table(["Modül","UNESCO boyutu","Durum"],[["<strong>Doğrula</strong>","YZ temelleri, insan odaklı bakış","İlk döngü (bu prototip)"],["Tasarla","YZ pedagojisi","Sonraki döngü"],["Sorumlu kullan","YZ etiği","Sonraki döngü"]])}
+ <p class="small mut">Mesleki gelişim boyutu modül sonundaki öz değerlendirmeyle ele alınır.</p>
+ <h3>Araştırma soruları</h3><ol><li>Ortaokul öğretmenlerinin yapay zekâ kullanımında ihtiyaçları ve güçlükleri nelerdir?</li><li>Doğrulama görevlerindeki performans modül sonrasında nasıl değişmektedir?</li><li>Öğretmenler modülün kullanılabilirliğini ve yararını nasıl değerlendirmektedir; hangi yönler iyileştirilmelidir?</li></ol>`;
+const plan=()=>`<h2>Tasarım Tabanlı Araştırma, ilk döngü</h2><ol><li><strong>Analiz ve keşif:</strong> alanyazın ve öğretmen ihtiyaç görüşmeleri</li><li><strong>Tasarım ve geliştirme:</strong> modül, uzman görüşü, ön deneme</li><li><strong>Değerlendirme ve yansıtma:</strong> öğretmenlerle deneme, tasarım ilkeleri</li></ol>
+ <p>Katılımcılar: bir devlet ortaokulundan yaklaşık 5 gönüllü Türkçe, matematik ve/veya fen bilimleri öğretmeni.</p>
+ <h3>Oturumlar (öğretmen başına yaklaşık 50 dk)</h3>${table(["Oturum","İçerik","Süre"],[["1","Ön görüşme ve ön performans görevi","15 dk"],["2","Doğrula modülü, gözlem ve sesli düşünme","20 dk"],["3","Son performans görevi, SUS-TR, son görüşme","15 dk"]])}
+ <h3>Başarı ölçütleri</h3>${table(["Boyut","Ölçüt"],[["Kullanılabilirlik","SUS-TR ortalaması 68 ve üzeri"],["Performans değişimi","Ön ve son görev betimsel karşılaştırılır; ikinci puanlayıcı"],["Güçlükler ve yarar","Görüşme ve gözlemin tematik analizi"]])}
+ <h3>Takvim</h3>${table(["Aşama","İşler"],[["1 · Bu dönem","Tasarım, prototip, uzman görüşü, etik kurul başvurusu"],["<strong>Koşul</strong>","<strong>Etik kurul onayı ve MEB araştırma izni</strong>"],["2 · Gelecek dönem","Ön deneme, öğretmen denemesi, analiz, ikinci sürüm kararları"]])}`;
+
+function render(){
+ tabsEl.innerHTML=["Doğrula modülü","Hedef ve yetkinlik","Değerlendirme planı"].map((t,i)=>btn("tab:"+i,t,"",`role="tab" aria-selected="${S.tab===i}"`)).join("");
+ if(S.tab){app.innerHTML=`<section class="card">${S.tab===1?goals():plan()}</section>`;return}
+ app.innerHTML=`<div class="steps">${STEPS.map((s,i)=>btn("go:"+i,(i+1)+". "+s,"",`aria-pressed="${S.step===i}"`)).join("")}</div>
+ <div class="skills"><span class="small mut">Bu adımda çalışılan:</span>${["Fark etme","Düzeltme","Gerekçelendirme"].map((n,i)=>`<span class="chip ${SKILL[S.step][i]?"on":""}">${n}</span>`).join("")}</div>
+ <section class="card">${view[S.step]()}</section>`;
+}
+const toggle=(a,i)=>a.includes(i)?a.filter(x=>x!==i):[...a,i];
+document.addEventListener("click",ev=>{
+ const b=ev.target.closest("button[data-act]");if(!b)return;
+ const [a,x,y,z]=b.dataset.act.split(":"),o=S.solo;let keep=false;S.msg="";S.start=S.start||Date.now();
+ if(a==="tab")S.tab=+x;
+ else if(a==="go")S.step=+x;
+ else if(a==="mark")S.marks=toggle(S.marks,+x);
+ else if(a==="check"){if(S.marks.length)S.step=2;else{S.msg="Önce en az bir cümle işaretleyin.";keep=true}}
+ else if(a==="dec"){const st=x==="fix"?S.fix:o.fix;(st[y]=st[y]||{}).d=z;keep=true}
+ else if(a==="fill4"){errs("try").forEach(i=>{const e=TEXTS.try.s[i][1];S.fix[i]={c:e[1],d:"Değiştir",w:e[2]}});keep=true}
+ else if(a==="toSolo"){if(complete(S.fix,errs("try")))S.step=4;else{S.msg="Her cümle için düzeltme, karar ve gerekçe gerekli.";keep=true}}
+ else if(a==="smark"){o.marks=toggle(o.marks,+x);keep=true}
+ else if(a==="fill5"){const k=soloKey();o.marks=errs(k);o.marks.forEach(i=>{const e=TEXTS[k].s[i][1];o.fix[i]={c:e[1],d:"Değiştir",w:e[2]}});keep=true}
+ else if(a==="send"){if(o.marks.length&&complete(o.fix,o.marks))o.sent=true;else{S.msg="En az bir cümle işaretleyin; her biri için düzeltme, karar ve gerekçe yazın.";keep=true}}
+ else if(a==="unsend"){o.sent=false;o.ok=null;o.level=null}
+ else if(a==="retry")S.solo={try:o.try+1,marks:[],fix:{},sent:false,ok:null,level:null};
+ else if(a==="ok"){o.ok=x==="1";keep=true}
+ else if(a==="level"){o.level=x;keep=true}
+ else if(a==="self"){S.self=+x;keep=true}
+ else if(a==="reset")S=fresh();
+ else if(a==="show"){document.getElementById("rec").innerHTML=`<pre>${esc(record())}</pre>`;return}
+ else if(a==="copy"){const el=document.getElementById("rec"),fail=()=>{el.innerHTML=`<p>Kopyalanamadı. Metni aşağıdan seçebilirsiniz.</p><pre>${esc(record())}</pre>`};
+  try{navigator.clipboard.writeText(record()).then(()=>el.textContent="Kayıt kopyalandı.",fail)}catch(e){fail()}return}
+ else if(a==="download"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([record()],{type:"text/plain;charset=utf-8"}));l.download="oturum_O1.txt";l.click();return}
+ const top=scrollY;render();
+ if(keep)scrollTo(0,top);else if(a!=="tab")scrollTo(0,0);
+});
+document.addEventListener("input",ev=>{
+ const f=ev.target.dataset.f;if(!f)return;
+ if(f==="plan"){S.plan=ev.target.value;return}
+ const [p,i,k]=f.split("|"),st=p==="fix"?S.fix:S.solo.fix;(st[i]=st[i]||{})[k]=ev.target.value;
+});
+function start(d){if(d&&d.solo)S=d;render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
